@@ -25,6 +25,7 @@ exclude = [
   '^https://www\.(bluehost|guidestar|rshughes)\.(com|org)/',
   '^https://join\.slack\.com/',
   '^https://perlfoundation\.fcsuite\.com/',
+  '^https://www\.paypal\.com/',
   # The Pagefind index is generated after Hugo, and is skipped for this build.
   '/pagefind/',
 ]
