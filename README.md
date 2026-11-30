@@ -24,8 +24,8 @@ A `Makefile` provides convenience targets:
   (`ghcr.io/gohugoio/hugo`) instead of a local install, e.g. `make serve
   DOCKER=1` or `make build DOCKER=1`. The image tag is the minimum version in
   `config/_default/module.toml`, which matches CI. With `DOCKER=1`, `make serve`
-  skips Tailscale and serves on `http://localhost:1313` (change it with
-  `PORT=`). On macOS it runs under [Colima](https://github.com/abiosoft/colima),
+  skips Tailscale and serves on `http://localhost:1313`. That port is fixed
+  rather than picked automatically; change it with `HUGO_PORT=`. On macOS it runs under [Colima](https://github.com/abiosoft/colima),
   starting it if it isn't already running. It covers only the Hugo step:
   Pagefind still runs from local Node, and the e2e suite still calls a local
   `hugo` (see `playwright.config.js`).
