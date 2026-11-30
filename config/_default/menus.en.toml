@@ -14,6 +14,16 @@ identifier = "donate-now"
 [main.params]
   class = "donate-button"
 
+# A top-level leaf with params.topnav renders as a plain link in the header bar
+# (no dropdown). Download is also listed under /about.
+[[main]]
+name = "Download Perl & Raku"
+url = "/download.html"
+weight = 7
+identifier = "download"
+[main.params]
+  topnav = true
+
 [[main]]
 name = "About"
 url = "/about.html"

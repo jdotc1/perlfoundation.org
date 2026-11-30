@@ -65,3 +65,48 @@ test.describe('Desktop mega-menu', () => {
     await expect(page.locator('.site-header')).not.toHaveClass(/is-open/);
   });
 });
+
+// /download is a plain top-level link (menu params.topnav), not a section.
+test.describe('Desktop /download link', () => {
+  const download = '.site-header__bar .site-header__navitem[href="/download.html"]';
+
+  test('is a plain link that navigates without opening the panel', async ({ page }) => {
+    await page.goto('/');
+    const link = page.locator(download);
+    await expect(link).toHaveText('/download');
+    expect(await link.evaluate((el) => el.hasAttribute('data-section'))).toBe(false);
+    expect(await link.evaluate((el) => el.hasAttribute('aria-expanded'))).toBe(false);
+
+    await link.hover();
+    await expect(page.locator('.site-header')).not.toHaveClass(/is-open/);
+    await link.click();
+    await expect(page).toHaveURL(/\/download\.html$/);
+  });
+
+  test('hovering it closes an open section panel', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.site-header__navitem[data-section="sponsors"]').hover();
+    await expect(page.locator('.site-header')).toHaveClass(/is-open/);
+
+    await page.locator(download).hover();
+    await expect(page.locator('.site-header')).not.toHaveClass(/is-open/);
+  });
+
+  test('is marked current on the download page', async ({ page }) => {
+    await page.goto('/download.html');
+    const link = page.locator(download);
+    await expect(link).toHaveClass(/is-active/);
+    await expect(link).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.site-header__navitem[data-section="about"]')).not.toHaveClass(/is-active/);
+  });
+
+  test('the bar does not overflow at the narrowest desktop width', async ({ page }) => {
+    await page.setViewportSize({ width: 1201, height: 800 });
+    await page.goto('/');
+    const fits = await page.evaluate(() => {
+      const bar = document.querySelector('.site-header__bar');
+      return bar.scrollWidth <= bar.clientWidth;
+    });
+    expect(fits).toBe(true);
+  });
+});

@@ -1,7 +1,9 @@
 {{- /* Header driven by the `main` menu in config/_default/menus.en.toml.
        The four top-level parents (about, sponsors, grants, legal) become the
        mega-menu columns; a child that itself has children (charters) becomes a
-       titled sub-list. Active section is derived from the current page URL. */ -}}
+       titled sub-list. A top-level leaf with params.topnav (download) is a
+       plain link in the bar, with no dropdown. Active section is derived from
+       the current page URL; a topnav link wins over the group it is also in. */ -}}
 {{- $cur := .RelPermalink -}}
 {{- $groups := where .Site.Menus.main "HasChildren" true -}}
 {{- $active := "" -}}
@@ -12,6 +14,11 @@
     {{- range .Children -}}
       {{- if eq (.URL | relURL) $cur }}{{ $active = "legal" }}{{ end -}}
     {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- range .Site.Menus.main -}}
+  {{- if and (not .HasChildren) .Params.topnav -}}
+    {{- if eq (.URL | relURL) $cur }}{{ $active = .Identifier }}{{ end -}}
   {{- end -}}
 {{- end -}}
 {{- $twoCol := slice "about" "legal" -}}
@@ -25,10 +32,15 @@
     <nav class="site-header__nav" aria-label="Primary">
       {{- /* Real links to each section landing page: they work with no JS.
              tprf.js progressively enhances them into disclosure controls. */ -}}
-      {{- range $groups }}
+      {{- range .Site.Menus.main }}
+        {{- if .HasChildren }}
       <a href="{{ .URL }}" class="site-header__navitem{{ if eq $active .Identifier }} is-active{{ end }}"
          data-section="{{ .Identifier }}"
          aria-expanded="false" aria-controls="megamenu-{{ .Identifier }}">/{{ .Identifier }}</a>
+        {{- else if .Params.topnav }}
+      <a href="{{ .URL }}" class="site-header__navitem{{ if eq $active .Identifier }} is-active{{ end }}"
+         {{- if eq $active .Identifier }} aria-current="page"{{ end }}>/{{ .Identifier }}</a>
+        {{- end }}
       {{- end }}
       <button type="button" class="site-header__search" aria-label="Search"
               aria-haspopup="dialog" aria-controls="site-search" aria-expanded="false">
@@ -88,7 +100,15 @@
     </div>
   </div>
   <div class="mobile-menu" id="mobile-menu" hidden>
-    {{- range $groups }}
+    {{- range .Site.Menus.main }}
+    {{- if and (not .HasChildren) .Params.topnav }}
+    <div class="mobile-menu__group">
+      <div class="megamenu__label">/{{ .Identifier }}</div>
+      <div class="mobile-menu__links">
+        <a href="{{ .URL }}">{{ .Name }}</a>
+      </div>
+    </div>
+    {{- else if .HasChildren }}
     {{- $gid := .Identifier }}
     <div class="mobile-menu__group">
       <div class="megamenu__label">/{{ $gid }}</div>
@@ -110,6 +130,7 @@
         {{- end }}
       </div>
     </div>
+    {{- end }}
     {{- end }}
   </div>
 </header>
