@@ -17,6 +17,7 @@
   {{- end -}}
 {{- end -}}
 {{- range .Site.Menus.main -}}
+  {{- /* keep in step with the same override in breadcrumb.html */ -}}
   {{- if and (not .HasChildren) .Params.topnav -}}
     {{- if eq (.URL | relURL) $cur }}{{ $active = .Identifier }}{{ end -}}
   {{- end -}}
@@ -105,7 +106,7 @@
     <div class="mobile-menu__group">
       <div class="megamenu__label">/{{ .Identifier }}</div>
       <div class="mobile-menu__links">
-        <a href="{{ .URL }}">{{ .Name }}</a>
+        <a href="{{ .URL }}"{{ if eq $active .Identifier }} aria-current="page"{{ end }}>{{ .Name }}</a>
       </div>
     </div>
     {{- else if .HasChildren }}

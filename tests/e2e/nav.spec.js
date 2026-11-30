@@ -70,36 +70,73 @@ test.describe('Desktop mega-menu', () => {
 test.describe('Desktop /download link', () => {
   const download = '.site-header__bar .site-header__navitem[href="/download.html"]';
 
-  test('is a plain link that navigates without opening the panel', async ({ page }) => {
+  test('is a plain link that navigates', async ({ page }) => {
     await page.goto('/');
     const link = page.locator(download);
-    await expect(link).toHaveText('/download');
-    expect(await link.evaluate((el) => el.hasAttribute('data-section'))).toBe(false);
-    expect(await link.evaluate((el) => el.hasAttribute('aria-expanded'))).toBe(false);
+    await expect(link).not.toHaveAttribute('data-section');
+    await expect(link).not.toHaveAttribute('aria-expanded');
+    await expect(link).not.toHaveAttribute('aria-current');
 
-    await link.hover();
-    await expect(page.locator('.site-header')).not.toHaveClass(/is-open/);
     await link.click();
     await expect(page).toHaveURL(/\/download\.html$/);
   });
 
-  test('hovering it closes an open section panel', async ({ page }) => {
-    await page.goto('/');
-    await page.locator('.site-header__navitem[data-section="sponsors"]').hover();
-    await expect(page.locator('.site-header')).toHaveClass(/is-open/);
+  // Every non-section child of the nav closes an open panel, by pointer and
+  // by keyboard focus; otherwise the panel stays up inside the bar.
+  const closers = [
+    ['/download', download],
+    ['search', '.site-header__bar .site-header__search'],
+    ['Donate', '.site-header__bar .site-header__donate'],
+  ];
+  for (const [name, sel] of closers) {
+    test(`hovering ${name} closes an open section panel`, async ({ page }) => {
+      await page.goto('/');
+      const sponsors = page.locator('.site-header__navitem[data-section="sponsors"]');
+      await sponsors.hover();
+      await expect(page.locator('.site-header')).toHaveClass(/is-open/);
 
-    await page.locator(download).hover();
+      await page.locator(sel).hover();
+      await expect(page.locator('.site-header')).not.toHaveClass(/is-open/);
+      await expect(sponsors).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator('.megamenu__col.is-shown')).toHaveCount(0);
+    });
+
+    test(`focusing ${name} closes a section opened by keyboard`, async ({ page }) => {
+      await page.goto('/');
+      const sponsors = page.locator('.site-header__navitem[data-section="sponsors"]');
+      await sponsors.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.site-header')).toHaveClass(/is-open/);
+
+      await page.locator(sel).focus();
+      await expect(page.locator('.site-header')).not.toHaveClass(/is-open/);
+      await expect(sponsors).toHaveAttribute('aria-expanded', 'false');
+    });
+  }
+
+  test('Shift+Tab from the panel onto the bar closes it', async ({ page }) => {
+    await page.goto('/');
+    const sponsors = page.locator('.site-header__navitem[data-section="sponsors"]');
+    await sponsors.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#megamenu-sponsors a').first()).toBeFocused();
+
+    // The panel follows Donate in DOM order, so Shift+Tab lands on Donate.
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator('.site-header__bar .site-header__donate')).toBeFocused();
     await expect(page.locator('.site-header')).not.toHaveClass(/is-open/);
   });
 
-  test('is marked current on the download page', async ({ page }) => {
+  test('is marked current on the download page, header and breadcrumb', async ({ page }) => {
     await page.goto('/download.html');
     const link = page.locator(download);
     await expect(link).toHaveClass(/is-active/);
     await expect(link).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('.site-header__navitem[data-section="about"]')).not.toHaveClass(/is-active/);
+    await expect(page.locator('nav.breadcrumb')).toHaveText(/~\s*\/\s*download/);
   });
 
+  // 1201px is one above the mobile breakpoint (max-width: 1200px in custom.css).
   test('the bar does not overflow at the narrowest desktop width', async ({ page }) => {
     await page.setViewportSize({ width: 1201, height: 800 });
     await page.goto('/');

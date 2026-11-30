@@ -47,4 +47,20 @@ test.describe('Mobile menu', () => {
     await page.locator('main#main h1, main#main h2').first().click();
     await expect(menu).toBeHidden();
   });
+
+  test('groups follow the menu order, with /download as its own group', async ({ page }) => {
+    await page.locator('.site-header__toggle').click();
+    const labels = page.locator('#mobile-menu .mobile-menu__group > .megamenu__label');
+    await expect(labels).toHaveText(['/about', '/download', '/sponsors', '/grants', '/legal']);
+
+    const group = page.locator('#mobile-menu .mobile-menu__group', { has: page.locator('.megamenu__label', { hasText: '/download' }) });
+    await group.getByRole('link').click();
+    await expect(page).toHaveURL(/\/download\.html$/);
+  });
+
+  test('/download is marked current in the menu on its own page', async ({ page }) => {
+    await page.goto('/download.html');
+    await page.locator('.site-header__toggle').click();
+    await expect(page.locator('#mobile-menu a[aria-current="page"]')).toHaveAttribute('href', '/download.html');
+  });
 });
