@@ -5,7 +5,7 @@ const { test, expect } = require('@playwright/test');
 const wordmark = '.site-header__brand--m .site-header__wordmark';
 
 test.describe('Narrow viewports', () => {
-  for (const path of ['/', '/the-board.html', '/cpan-licensing-guidelines.html']) {
+  for (const path of ['/', '/the-board.html', '/cpan-licensing-guidelines.html', '/download.html']) {
     for (const width of [320, 366, 374]) {
       test(`no horizontal overflow on ${path} at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });

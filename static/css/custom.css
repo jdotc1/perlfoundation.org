@@ -638,6 +638,12 @@ main:focus-visible { outline: none; }
 .doc ul:has(> li > a:only-child) > li > a { display: flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--rule-strong); font-family: var(--mono); font-size: 14px; color: var(--text); text-decoration: none; }
 .doc ul:has(> li > a:only-child) > li > a:hover { border-color: var(--coral); color: var(--coral); opacity: 1; }
 
+/* Download page headings; the Perl trademark beside one must render unaltered.
+   The wrapper takes over .doc h2's margin (keep the two in sync). */
+.download-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin: 44px 0 20px; }
+.download-heading h2 { margin: 0; }
+.download-heading img { margin: 0; flex: none; height: auto; }
+
 @media (max-width: 1000px) {
   .doc-toc { display: none; }
   .doc ul:has(> li > strong:first-child) > li { padding-left: 0; }
