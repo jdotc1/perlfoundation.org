@@ -1,6 +1,35 @@
 # Makefile for perlfoundation.org (Hugo site)
 
 HUGO ?= hugo
+
+# DOCKER=1 runs Hugo from the official image instead of a local install, at the
+# minimum version in config/_default/module.toml (kept equal to the CI pin), so
+# there is no extra version string to sync. The repo is mounted at its own host
+# path so absolute paths inside it (e.g. the default LINKCHECK_DIR) resolve the
+# same in the container; paths outside the repo are not mounted. `make serve`
+# then skips Tailscale and serves on localhost:$(HUGO_PORT) (a fixed port).
+DOCKER ?= 0
+HUGO_PORT ?= 1313
+HUGO_VERSION := $(shell sed -n 's/^[[:space:]]*min = "\([0-9][0-9.]*\)"[[:space:]]*$$/\1/p' config/_default/module.toml)
+HUGO_IMAGE ?= ghcr.io/gohugoio/hugo:v$(HUGO_VERSION)
+# On macOS the container runs under Colima: start it if needed and use its
+# Docker context explicitly, whatever the current default context is.
+ifeq ($(shell uname -s),Darwin)
+DOCKER_CLI = { command -v colima >/dev/null 2>&1 || { echo "colima not found; brew install colima docker"; exit 1; }; colima status >/dev/null 2>&1 || colima start; } && docker --context colima
+else
+DOCKER_CLI = docker
+endif
+# Hugo's cache is a throwaway directory inside the container: the image's
+# /cache isn't writable by the host UID, and the site uses no Hugo modules, so
+# persisting it gains nothing. (A host mount from $TMPDIR also fails on macOS,
+# because Colima doesn't share /var/folders with its VM.)
+DOCKER_RUN = $(DOCKER_CLI) run --rm --init --cap-drop ALL --security-opt no-new-privileges -u "$$(id -u):$$(id -g)" -e HUGO_CACHEDIR=/tmp/hugo_cache -v "$(CURDIR):$(CURDIR)" -w "$(CURDIR)"
+ifeq ($(DOCKER),1)
+ifeq ($(HUGO_VERSION),)
+$(error DOCKER=1: could not read hugoVersion.min from config/_default/module.toml)
+endif
+HUGO = $(DOCKER_RUN) $(HUGO_IMAGE)
+endif
 # SEARCH=1 (default) builds the Pagefind search index after Hugo; SEARCH=0 skips
 # it for a faster Hugo-only build. The Pagefind version is pinned in package.json
 # / package-lock.json (installed with integrity checks via `npm ci`), so there is
@@ -25,8 +54,12 @@ help:
 	@grep -E '^## ' $(MAKEFILE_LIST) | sed -e 's/^## //' | awk -F ': ' '{ printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2 }'
 
 .PHONY: serve
-## serve: run `hugo serve`, binding to the tailnet IP if Tailscale is available
+## serve: run `hugo serve`, binding to the tailnet IP if Tailscale is available (DOCKER=1 runs it in Docker on localhost)
 serve:
+ifeq ($(DOCKER),1)
+	@echo "Serving via Docker ($(HUGO_IMAGE)) on http://localhost:$(HUGO_PORT)"
+	$(DOCKER_RUN) $$([ -t 0 ] && echo -it) -p 127.0.0.1:$(HUGO_PORT):$(HUGO_PORT) $(HUGO_IMAGE) serve --poll 700ms --bind 0.0.0.0 --port $(HUGO_PORT) --baseURL http://localhost:$(HUGO_PORT)
+else
 	@ts_ip=$$(command -v tailscale >/dev/null 2>&1 && tailscale ip -4 2>/dev/null | head -n1); \
 	if [ -n "$$ts_ip" ]; then \
 		echo "Tailscale detected; binding to $$ts_ip (Hugo picks an open port)"; \
@@ -35,6 +68,7 @@ serve:
 		echo "Tailscale not available; serving on localhost (Hugo picks an open port)"; \
 		$(HUGO) serve; \
 	fi
+endif
 
 .PHONY: build
 ## build: build the static site into public/ (SEARCH=1 also builds the search index; SEARCH=0 skips)
