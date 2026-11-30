@@ -8,7 +8,9 @@ HUGO ?= hugo
 # path so absolute paths inside it (e.g. the default LINKCHECK_DIR) resolve the
 # same in the container; paths outside the repo are not mounted. `make serve`
 # then skips Tailscale and serves on localhost:$(HUGO_PORT) (a fixed port).
+#: DOCKER=1: run Hugo in Docker (Colima on macOS) instead of a local install
 DOCKER ?= 0
+#: HUGO_PORT=N: port for `make serve DOCKER=1` (default 1313)
 HUGO_PORT ?= 1313
 HUGO_VERSION := $(shell sed -n 's/^[[:space:]]*min = "\([0-9][0-9.]*\)"[[:space:]]*$$/\1/p' config/_default/module.toml)
 HUGO_IMAGE ?= ghcr.io/gohugoio/hugo:v$(HUGO_VERSION)
@@ -34,6 +36,7 @@ endif
 # it for a faster Hugo-only build. The Pagefind version is pinned in package.json
 # / package-lock.json (installed with integrity checks via `npm ci`), so there is
 # no version string to keep in sync here.
+#: SEARCH=0: skip the Pagefind search index in `make build`
 SEARCH ?= 1
 
 # e2e tests run Playwright against a freshly built site (the config's webServer
@@ -52,9 +55,12 @@ help:
 	@echo "Usage: make <target>"
 	@echo
 	@grep -E '^## ' $(MAKEFILE_LIST) | sed -e 's/^## //' | awk -F ': ' '{ printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2 }'
+	@echo
+	@echo "Options (e.g. make serve DOCKER=1):"
+	@grep -E '^#: ' $(MAKEFILE_LIST) | sed -e 's/^#: //' | awk -F ': ' '{ printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2 }'
 
 .PHONY: serve
-## serve: run `hugo serve`, binding to the tailnet IP if Tailscale is available (DOCKER=1 runs it in Docker on localhost)
+## serve: run `hugo serve`, binding to the tailnet IP if Tailscale is available
 serve:
 ifeq ($(DOCKER),1)
 	@echo "Serving via Docker ($(HUGO_IMAGE)) on http://localhost:$(HUGO_PORT)"
