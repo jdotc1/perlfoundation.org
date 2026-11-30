@@ -8,6 +8,11 @@ const { defineConfig, devices } = require('@playwright/test');
 
 const PORT = Number(process.env.E2E_PORT) || 4173;
 const BASE_URL = `http://localhost:${PORT}`;
+// `make test-e2e DOCKER=1` builds the site before starting Playwright's
+// container (which has no Hugo) and sets E2E_PREBUILT, so only serve it here.
+const BUILD = process.env.E2E_PREBUILT
+  ? ''
+  : `hugo --gc --minify --baseURL ${BASE_URL}/ && ./node_modules/.bin/pagefind --site public && `;
 
 module.exports = defineConfig({
   testDir: './tests/e2e',
@@ -25,7 +30,7 @@ module.exports = defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: {
-    command: `hugo --gc --minify --baseURL ${BASE_URL}/ && ./node_modules/.bin/pagefind --site public && cd public && python3 -m http.server ${PORT}`,
+    command: `${BUILD}cd public && python3 -m http.server ${PORT}`,
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

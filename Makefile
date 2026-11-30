@@ -45,6 +45,14 @@ SEARCH ?= 1
 # is expected to be in the shared browser cache. On a fresh machine, run
 # `make e2e-browser` once first to install it.
 export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD ?= 1
+# With DOCKER=1, `make test-e2e` instead runs the suite in Playwright's own
+# image, tagged with the pinned @playwright/test version, so no host browser is
+# needed (useful where Playwright ships none, e.g. macOS 13). Hugo can't run in
+# that container, so the site is built first (Docker Hugo + Pagefind) and the
+# container's webServer only serves public/ (E2E_PREBUILT=1).
+PLAYWRIGHT_VERSION := $(shell sed -n 's/^[[:space:]]*"@playwright\/test": "\([0-9][0-9.]*\)".*$$/\1/p' package.json)
+PLAYWRIGHT_IMAGE ?= mcr.microsoft.com/playwright:v$(PLAYWRIGHT_VERSION)-noble
+E2E_PORT ?= 4173
 
 # `make` with no target prints this help menu rather than building anything.
 .DEFAULT_GOAL := help
@@ -108,8 +116,16 @@ e2e-browser:
 
 .PHONY: test-e2e
 ## test-e2e: run the Playwright e2e suite (builds + serves the site itself)
+ifeq ($(DOCKER),1)
+test-e2e: node_modules
+	@[ -n "$(PLAYWRIGHT_VERSION)" ] || { echo "DOCKER=1: could not read @playwright/test from package.json"; exit 1; }
+	$(HUGO) --gc --minify --baseURL http://localhost:$(E2E_PORT)/
+	./node_modules/.bin/pagefind --site public
+	$(DOCKER_RUN) --ipc=host -e HOME=/tmp -e E2E_PREBUILT=1 -e E2E_PORT=$(E2E_PORT) $(PLAYWRIGHT_IMAGE) npx playwright test
+else
 test-e2e: node_modules
 	npm run test:e2e
+endif
 
 .PHONY: test-e2e-ui
 ## test-e2e-ui: run the e2e suite in Playwright's interactive UI mode
