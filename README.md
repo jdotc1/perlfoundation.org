@@ -28,8 +28,11 @@ A `Makefile` provides convenience targets:
   rather than picked automatically; change it with `HUGO_PORT=`. On macOS it
   runs under [Colima](https://github.com/abiosoft/colima), starting it if it
   isn't already running. It covers only the Hugo step:
-  Pagefind still runs from local Node, and the e2e suite still calls a local
-  `hugo` (see `playwright.config.js`).
+  Pagefind still runs from local Node. `make test-e2e DOCKER=1` builds the site
+  that way, then runs the e2e suite in the official Playwright image
+  (`mcr.microsoft.com/playwright`, tagged with the `@playwright/test` version in
+  `package.json`), so no local browser is needed. Running `npx playwright test`
+  directly still uses a local `hugo` and browser.
 - `make linkcheck` — builds the site and checks every link with
   [lychee](https://lychee.cli.rs/) (install it first). A weekly CI run
   (`.github/workflows/linkcheck.yml`) opens a "Broken links report" issue when

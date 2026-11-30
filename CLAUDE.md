@@ -6,8 +6,12 @@ Guidance for working in this repository.
 
 This is the perlfoundation.org website, a [Hugo](https://gohugo.io/) static site
 with its **own standalone layouts** under `layouts/` (no theme, no submodule).
-See `README.md` for setup, the `Makefile` targets (`make serve` / `make build`),
-the layout/template structure, the OpenGraph image, and QR code aliases.
+See `README.md` for setup, the `Makefile` targets (`make help` lists them and
+their options), the layout/template structure, the OpenGraph image, and QR code
+aliases.
+
+Hugo must be at least `hugoVersion.min` in `config/_default/module.toml`; older
+builds fail. If the local `hugo` is older, pass `DOCKER=1` (see `make help`).
 
 ## Working rules
 
