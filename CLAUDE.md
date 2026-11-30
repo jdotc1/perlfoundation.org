@@ -10,9 +10,8 @@ See `README.md` for setup, the `Makefile` targets (`make help` lists them and
 their options), the layout/template structure, the OpenGraph image, and QR code
 aliases.
 
-Hugo must be at least `hugoVersion.min` in `config/_default/module.toml` (older
-builds fail on every page). If the local `hugo` is older, use `DOCKER=1`
-(Colima on macOS): `make build DOCKER=1`, `make test-e2e DOCKER=1`.
+Hugo must be at least `hugoVersion.min` in `config/_default/module.toml`; older
+builds fail. If the local `hugo` is older, pass `DOCKER=1` (see `make help`).
 
 ## Working rules
 

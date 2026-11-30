@@ -40,7 +40,8 @@ endif
 SEARCH ?= 1
 
 # e2e tests run Playwright against a freshly built site (the config's webServer
-# builds Hugo + Pagefind and serves public/). PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+# builds Hugo + Pagefind and serves public/; with DOCKER=1 see below).
+# PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 # keeps `npm ci` from downloading a browser: the pinned @playwright/test build
 # is expected to be in the shared browser cache. On a fresh machine, run
 # `make e2e-browser` once first to install it.
@@ -49,9 +50,14 @@ export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD ?= 1
 # image, tagged with the pinned @playwright/test version, so no host browser is
 # needed (useful where Playwright ships none, e.g. macOS 13). Hugo can't run in
 # that container, so the site is built first (Docker Hugo + Pagefind) and the
-# container's webServer only serves public/ (E2E_PREBUILT=1).
+# container's webServer only serves public/ (E2E_PREBUILT=1). Keep that build
+# step in sync with the webServer command in playwright.config.js.
+# --shm-size gives Chromium enough /dev/shm without sharing the host's IPC
+# namespace (Playwright's docs suggest --ipc=host, which is less isolated).
 PLAYWRIGHT_VERSION := $(shell sed -n 's/^[[:space:]]*"@playwright\/test": "\([0-9][0-9.]*\)".*$$/\1/p' package.json)
-ifeq ($(DOCKER)$(origin PLAYWRIGHT_IMAGE)$(PLAYWRIGHT_VERSION),1undefined)
+# Only for `make test-e2e DOCKER=1`, and only when PLAYWRIGHT_IMAGE isn't given:
+# a range like ^1.65.0 has no matching image tag, so fail before doing any work.
+ifeq ($(DOCKER)$(origin PLAYWRIGHT_IMAGE)$(PLAYWRIGHT_VERSION)$(filter test-e2e,$(MAKECMDGOALS)),1undefinedtest-e2e)
 $(error DOCKER=1: could not read an exact @playwright/test version from package.json)
 endif
 PLAYWRIGHT_IMAGE ?= mcr.microsoft.com/playwright:v$(PLAYWRIGHT_VERSION)-noble
