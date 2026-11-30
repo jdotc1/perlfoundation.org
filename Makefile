@@ -8,7 +8,7 @@ HUGO ?= hugo
 # path so absolute paths inside it (e.g. the default LINKCHECK_DIR) resolve the
 # same in the container; paths outside the repo are not mounted. `make serve`
 # then skips Tailscale and serves on localhost:$(HUGO_PORT) (a fixed port).
-#: DOCKER=1: run Hugo in Docker (Colima on macOS) instead of a local install
+#: DOCKER=1: run Hugo, and `make test-e2e`'s browser, in Docker (Colima on macOS)
 DOCKER ?= 0
 #: HUGO_PORT=N: port for `make serve DOCKER=1` (default 1313)
 HUGO_PORT ?= 1313
@@ -51,7 +51,11 @@ export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD ?= 1
 # that container, so the site is built first (Docker Hugo + Pagefind) and the
 # container's webServer only serves public/ (E2E_PREBUILT=1).
 PLAYWRIGHT_VERSION := $(shell sed -n 's/^[[:space:]]*"@playwright\/test": "\([0-9][0-9.]*\)".*$$/\1/p' package.json)
+ifeq ($(DOCKER)$(origin PLAYWRIGHT_IMAGE)$(PLAYWRIGHT_VERSION),1undefined)
+$(error DOCKER=1: could not read an exact @playwright/test version from package.json)
+endif
 PLAYWRIGHT_IMAGE ?= mcr.microsoft.com/playwright:v$(PLAYWRIGHT_VERSION)-noble
+#: E2E_PORT=N: port for `make test-e2e DOCKER=1` (default 4173)
 E2E_PORT ?= 4173
 
 # `make` with no target prints this help menu rather than building anything.
@@ -118,10 +122,9 @@ e2e-browser:
 ## test-e2e: run the Playwright e2e suite (builds + serves the site itself)
 ifeq ($(DOCKER),1)
 test-e2e: node_modules
-	@[ -n "$(PLAYWRIGHT_VERSION)" ] || { echo "DOCKER=1: could not read @playwright/test from package.json"; exit 1; }
 	$(HUGO) --gc --minify --baseURL http://localhost:$(E2E_PORT)/
 	./node_modules/.bin/pagefind --site public
-	$(DOCKER_RUN) --ipc=host -e HOME=/tmp -e E2E_PREBUILT=1 -e E2E_PORT=$(E2E_PORT) $(PLAYWRIGHT_IMAGE) npx playwright test
+	$(DOCKER_RUN) --shm-size=1g -e HOME=/tmp -e E2E_PREBUILT=1 -e E2E_PORT=$(E2E_PORT) $(PLAYWRIGHT_IMAGE) ./node_modules/.bin/playwright test
 else
 test-e2e: node_modules
 	npm run test:e2e
