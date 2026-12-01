@@ -65,3 +65,85 @@ test.describe('Desktop mega-menu', () => {
     await expect(page.locator('.site-header')).not.toHaveClass(/is-open/);
   });
 });
+
+// /download is a plain top-level link (menu params.topnav), not a section.
+test.describe('Desktop /download link', () => {
+  const download = '.site-header__bar .site-header__navitem[href="/download.html"]';
+
+  test('is a plain link that navigates', async ({ page }) => {
+    await page.goto('/');
+    const link = page.locator(download);
+    await expect(link).not.toHaveAttribute('data-section');
+    await expect(link).not.toHaveAttribute('aria-expanded');
+    await expect(link).not.toHaveAttribute('aria-current');
+
+    await link.click();
+    await expect(page).toHaveURL(/\/download\.html$/);
+  });
+
+  // Every non-section child of the nav closes an open panel, by pointer and
+  // by keyboard focus; otherwise the panel stays up inside the bar.
+  const closers = [
+    ['/download', download],
+    ['search', '.site-header__bar .site-header__search'],
+    ['Donate', '.site-header__bar .site-header__donate'],
+  ];
+  for (const [name, sel] of closers) {
+    test(`hovering ${name} closes an open section panel`, async ({ page }) => {
+      await page.goto('/');
+      const sponsors = page.locator('.site-header__navitem[data-section="sponsors"]');
+      await sponsors.hover();
+      await expect(page.locator('.site-header')).toHaveClass(/is-open/);
+
+      await page.locator(sel).hover();
+      await expect(page.locator('.site-header')).not.toHaveClass(/is-open/);
+      await expect(sponsors).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator('.megamenu__col.is-shown')).toHaveCount(0);
+    });
+
+    test(`focusing ${name} closes a section opened by keyboard`, async ({ page }) => {
+      await page.goto('/');
+      const sponsors = page.locator('.site-header__navitem[data-section="sponsors"]');
+      await sponsors.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.site-header')).toHaveClass(/is-open/);
+
+      await page.locator(sel).focus();
+      await expect(page.locator('.site-header')).not.toHaveClass(/is-open/);
+      await expect(sponsors).toHaveAttribute('aria-expanded', 'false');
+    });
+  }
+
+  test('Shift+Tab from the panel onto the bar closes it', async ({ page }) => {
+    await page.goto('/');
+    const sponsors = page.locator('.site-header__navitem[data-section="sponsors"]');
+    await sponsors.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#megamenu-sponsors a').first()).toBeFocused();
+
+    // The panel follows Donate in DOM order, so Shift+Tab lands on Donate.
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator('.site-header__bar .site-header__donate')).toBeFocused();
+    await expect(page.locator('.site-header')).not.toHaveClass(/is-open/);
+  });
+
+  test('is marked current on the download page, header and breadcrumb', async ({ page }) => {
+    await page.goto('/download.html');
+    const link = page.locator(download);
+    await expect(link).toHaveClass(/is-active/);
+    await expect(link).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.site-header__navitem[data-section="about"]')).not.toHaveClass(/is-active/);
+    await expect(page.locator('nav.breadcrumb')).toHaveText(/~\s*\/\s*download/);
+  });
+
+  // 1201px is one above the mobile breakpoint (max-width: 1200px in custom.css).
+  test('the bar does not overflow at the narrowest desktop width', async ({ page }) => {
+    await page.setViewportSize({ width: 1201, height: 800 });
+    await page.goto('/');
+    const fits = await page.evaluate(() => {
+      const bar = document.querySelector('.site-header__bar');
+      return bar.scrollWidth <= bar.clientWidth;
+    });
+    expect(fits).toBe(true);
+  });
+});

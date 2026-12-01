@@ -21,7 +21,9 @@
     if (header) {
       var bar = header.querySelector('.site-header__bar');
       var mega = header.querySelector('#megamenu');
-      var navItems = header.querySelectorAll('.site-header__navitem');
+      // Only section items open the panel; plain top-level links (no
+      // data-section) just navigate.
+      var navItems = header.querySelectorAll('.site-header__navitem[data-section]');
       var cols = mega ? mega.querySelectorAll('.megamenu__col') : [];
       var activeNavItem = null;
 
@@ -64,6 +66,14 @@
             focusFirstInColumn(section);
           }
         });
+      });
+
+      // Moving onto anything else in the nav (the /download link, search,
+      // Donate) closes an open section; otherwise the panel stays up because
+      // the pointer never leaves the bar.
+      header.querySelectorAll('.site-header__nav > :not([data-section])').forEach(function (el) {
+        el.addEventListener('mouseenter', function () { closeMenu(false); });
+        el.addEventListener('focus', function () { closeMenu(false); });
       });
 
       // The panel lives inside the bar, so leaving the whole cluster closes it;

@@ -13,6 +13,11 @@
     {{- end -}}
   {{- end -}}
 {{- end -}}
+{{- /* A top-level topnav link (download) wins over the group it is also
+       listed in, matching the header's active section. */ -}}
+{{- range .Site.Menus.main -}}
+  {{- if and (not .HasChildren) .Params.topnav (eq (.URL | relURL) $cur) }}{{ $section = .Identifier }}{{ end -}}
+{{- end -}}
 {{- if not $section -}}
   {{- with .File }}{{ $section = .ContentBaseName }}{{ end -}}
   {{- if not $section }}{{ $section = path.Base .RelPermalink | replaceRE "\\.html$" "" }}{{ end -}}
